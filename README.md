@@ -2,9 +2,17 @@
 
 **An AI on-call assistant for AWS.** When an application starts logging errors, this project automatically investigates them with an Amazon Bedrock agent and saves a root-cause summary, so the on-call engineer starts with an answer instead of a blank log search.
 
-![CI](https://img.shields.io/badge/tests-pytest-blue) ![IaC](https://img.shields.io/badge/IaC-AWS%20CDK%20(Java)-orange)
+![IaC](https://img.shields.io/badge/IaC-AWS%20CDK%20(Java)-orange) ![Tests](https://img.shields.io/badge/tests-pytest-blue) ![CI](https://github.com/vishalmalik001/ai-failure-triage/actions/workflows/ci.yml/badge.svg)
 
 ---
+
+## About
+
+AI Failure Triage turns an alarm into an investigation. When an application logs an `ERROR`, the system asks a Bedrock agent to find the matching log lines and the likely root cause, then sends the summary to the on-call team and stores it in DynamoDB.
+
+**Built with:** Amazon Bedrock Agents · Bedrock Knowledge Bases · AWS Lambda (Python 3.12) · Amazon CloudWatch · SNS · DynamoDB · AWS CDK (Java) · GitHub Actions
+
+**Topics:** `aws` `bedrock` `generative-ai` `aws-cdk` `java` `python` `cloudwatch` `on-call` `serverless` `root-cause-analysis`
 
 ## Why it exists
 
@@ -18,22 +26,18 @@ When a production alarm fires at 2 a.m., the first 30 to 60 minutes usually go t
 
 ## How it works
 
-```
-ERROR line in app logs
-        │
-        ▼
-CloudWatch metric filter ──► alarm ──► AlarmTopic (SNS)
-                                            │
-                                            ▼
-                                  TriageOrchestrator (Lambda)
-                                   │                │
-                    asks the agent │                │ saves result
-                                   ▼                ▼
-                     Bedrock agent ◄──► CloudOpsSupportLambda   TriageResultsTable (DynamoDB)
-                     (reads logs and                 │
-                      knowledge base)                │
-                                   │                 │
-                                   └──► NotifyTopic (SNS) ──► email / Slack
+```mermaid
+flowchart LR
+    A[App writes ERROR lines] --> B[CloudWatch metric filter]
+    B --> C[CloudWatch alarm]
+    C --> D[AlarmTopic - SNS]
+    D --> E[TriageOrchestrator - Lambda]
+    E --> F[Bedrock agent]
+    F --> G[CloudOpsSupportLambda - log lookup]
+    F --> H[(Knowledge base - error codes)]
+    E --> I[(TriageResultsTable - DynamoDB)]
+    E --> J[NotifyTopic - SNS]
+    J --> K[Email or Slack]
 ```
 
 1. A metric filter counts `ERROR` lines in the application's log group.
@@ -43,6 +47,26 @@ CloudWatch metric filter ──► alarm ──► AlarmTopic (SNS)
 5. The answer is saved to DynamoDB and sent to `NotifyTopic`.
 
 Two SNS topics are used on purpose. If the summary went back to the alarm topic, the orchestrator would trigger itself forever.
+
+## Architecture
+
+![Solution architecture](images/solution-arch.png)
+
+![Agent flow](images/flow-arch.png)
+
+## Sample agent output
+
+The agent answers a support question with the root cause, the fix, and the sources it used.
+
+![Sample prompt and response](images/sample-prompt.png)
+
+Open **Show trace** on any response to see how the agent reasoned:
+
+![Agent trace 1](images/agent-trace1.png)
+
+![Agent trace 2](images/agent-trace2.png)
+
+![Agent trace 3](images/agent-trace3.png)
 
 ## What is in the repo
 
@@ -71,9 +95,11 @@ Requires Java 17+, Maven, and Node.js 20+ with the CDK CLI (`npm install -g aws-
 
 ```bash
 cd infra
-mvn -q compile      # compiles the Java stack
-cdk synth           # prints the CloudFormation template; creates nothing in AWS
+mvn -q compile
+cdk synth
 ```
+
+`cdk synth` prints the CloudFormation template and creates nothing in AWS.
 
 ## Deploy (optional)
 
@@ -81,7 +107,7 @@ Deploying creates real AWS resources and may cost money. See the cost notes belo
 
 ```bash
 cd infra
-cdk bootstrap                                   # once per account and region
+cdk bootstrap
 cdk deploy -c agentId=<AGENT_ID> -c agentAliasId=<ALIAS_ID> -c logGroupName=/your/app/logs
 ```
 
