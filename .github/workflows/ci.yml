@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install -r src/requirements.txt -r tests/requirements-dev.txt
+
+      - name: Run unit tests
+        run: pytest -q
+
+  infra-synth:
+    runs-on: ubuntu-latest
+    needs: python-tests
+    env:
+      CDK_DEFAULT_REGION: us-east-1
+      CDK_DEFAULT_ACCOUNT: "123456789012"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install CDK CLI
+        run: npm install -g aws-cdk
+
+      - name: Compile and synth the stack
+        working-directory: infra
+        run: cdk synth --quiet
