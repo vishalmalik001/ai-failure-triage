@@ -1,0 +1,11 @@
+{
+  "app": "mvn -e -q compile exec:java -Dexec.mainClass=com.vishalmalik.triage.App",
+  "watch": {
+    "include": ["**"],
+    "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "**/*.js", "target", "**/target", "**/node_modules"]
+  },
+  "context": {
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/core:target-partitions": ["aws", "aws-cn"]
+  }
+}
