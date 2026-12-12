@@ -1,0 +1,20 @@
+# AWS SAM / CDK build output
+.aws-sam/
+cdk.out/
+samconfig.toml
+
+# Java
+target/
+*.class
+*.jar
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local env and secrets
+.env
+*.pem
+.DS_Store
