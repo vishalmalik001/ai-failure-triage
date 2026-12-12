@@ -2,8 +2,6 @@
 
 **An AI on-call assistant for AWS.** When an application error appears in CloudWatch Logs, an Amazon Bedrock agent looks up the error code, reads the matching logs, and suggests a root cause and a fix.
 
-> Forked from [`aws-samples/genai-bedrock-serverless`](https://github.com/aws-samples/genai-bedrock-serverless) (MIT-0). Extended toward a production-style, infrastructure-as-code version.
-
 ---
 
 ## How it works
